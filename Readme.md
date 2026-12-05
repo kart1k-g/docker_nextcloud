@@ -302,7 +302,73 @@ docker compose up -d
 
 **You are good to go!!**
 
-Visit your specified url, here it is: https://nc.example.com
+Visit your specified url, for this example it would be: https://nc.example.com
+
+# Maintenance
+You just configured a perfectly working personal nextcloud server and the obvious question and the obvious question would be what is there to maintain especially if you are the sole user.  
+
+What you might need to realize is that nothing is wrong with the config you just setup but the acclerated pace at which new vulnerabilities are discovered as of this day. To counter this, devs release patches to fix the spotted issues which otherwise could potentially get your entire server hacked. 
+
+Check the security of your private nextcloud server by visiting: https://scan.nextcloud.com/
+
+It's good to dig into your server's health from time to time.
+
+## Upgrading major version
+I would be upgrading from version 31 to 35, which as of today is the latest stable and maintained version.  
+**Nextcloud supports upgrading only one major version at a time.** So, I will be incrementing versions in step, one at a time from 31 to 35.  
+**Be sure to take a backup before proceeding!**
+1. Navigate to the folder containing the nextcloud compose file:
+    ```
+    cd /opt/services
+    ```
+2. Enable maintenance mode:
+    ```
+    docker exec -u www-data nextcloud \php occ maintenance:mode --on
+    ```
+3. Stop the cron container:
+    ```
+    docker compose stop nextcloud-cron
+    ```
+4. Modify the `compose.yml` file:
+    ```
+    nano compose.yml
+    ```
+
+    Apply the following change:
+    ```
+    image: <current_nextcloud_verion> -> <current_nextcloud_verion + 1>
+
+    like: nextcloud:31-fpm -> image: nextcloud:32-fpm
+    ```
+    Note that change occurance for both nextcloud and nextcloud-cron container.  
+    Save and exit from `nano`.
+5. Pull the new image and recreate the nextcloud container:
+    ```
+    docker compose pull nextcloud nextcloud-cron
+    docker compose up -d nextcloud
+    ```
+6. Verify the upgrade:
+    ```
+    docker exec -u www-data nextcloud php occ status
+    ```
+    If *needsDbUpgrade is true*, run:
+    ```
+    docker exec -u www-data nextcloud php occ upgrade
+    ```
+7. Disable maintenance mode and run cron 3 times:
+    ```
+    docker exec -u www-data nextcloud php occ maintenance:mode --off
+    docker exec -u www-data nextcloud php -f /var/www/html/cron.php (run 3 times)
+    ```
+8. Repeat steps 2 -7 until the current version reaches the desired version, 35 in this case. 
+9. Enable the cron job container:
+    ```
+    docker compose up -d nextcloud-cron
+    ```
+
+## Personalized Security Recommendations
+You can find existing issue flagged by your nextcloud instance by visting administrative settings in the web console. Look in the overview section.   
+Be sure to be logged in as admin.  
 
 # Redis (Optional)
 Redis provides in memory caching our content on nextcloud and can provide speedup. To use it, we'll have to let know nextcloud about it.
