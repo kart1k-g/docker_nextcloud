@@ -1,0 +1,8 @@
+[mariadb]
+tmp_table_size = 64M
+max_heap_table_size = 64M
+
+innodb_log_file_size = 256M
+
+slow_query_log = ON
+long_query_time = 2
